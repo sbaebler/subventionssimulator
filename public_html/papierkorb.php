@@ -82,6 +82,7 @@ require __DIR__ . '/partials/header.php';
       </div>
       <div class="flex flex-wrap gap-2 sm:shrink-0">
         <form method="post" action="/papierkorb.php" class="inline">
+          <?= csrf_feld() ?>
           <input type="hidden" name="aktion" value="wiederherstellen">
           <input type="hidden" name="id" value="<?= $s['id'] ?>">
           <button type="submit" class="btn btn--secondary btn--sm">
@@ -90,6 +91,7 @@ require __DIR__ . '/partials/header.php';
         </form>
         <form method="post" action="/papierkorb.php" class="inline"
               onsubmit="return confirm('«<?= htmlspecialchars(addslashes($s['bezeichnung'])) ?>» unwiderruflich löschen? Dies kann nicht rückgängig gemacht werden.');">
+          <?= csrf_feld() ?>
           <input type="hidden" name="aktion" value="endgueltig_loeschen">
           <input type="hidden" name="id" value="<?= $s['id'] ?>">
           <button type="submit" class="btn btn--danger btn--sm">

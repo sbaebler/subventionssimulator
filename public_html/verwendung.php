@@ -129,6 +129,7 @@ require __DIR__ . '/partials/header.php';
 
 <!-- Erhaltenen Jahresbetrag direkt erfassen (schreibt in die Betragshistorie) -->
 <form method="post" action="/verwendung.php" class="card mb-6">
+  <?= csrf_feld() ?>
   <input type="hidden" name="subvention_id" value="<?= (int)$subventionId ?>">
   <input type="hidden" name="jahr" value="<?= (int)$jahr ?>">
   <input type="hidden" name="betrag_setzen" value="1">
@@ -156,6 +157,7 @@ require __DIR__ . '/partials/header.php';
         get verteilt() { return this.rows.reduce((s,r)=> s + (parseFloat(String(r.betrag).replace(',', '.'))||0), 0) },
         get rest() { return this.erhalten - this.verteilt }
       }">
+  <?= csrf_feld() ?>
   <input type="hidden" name="subvention_id" value="<?= (int)$subventionId ?>">
   <input type="hidden" name="jahr" value="<?= (int)$jahr ?>">
   <input type="hidden" name="speichern" value="1">

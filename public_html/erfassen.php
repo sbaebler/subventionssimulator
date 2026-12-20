@@ -247,6 +247,7 @@ require __DIR__ . '/partials/header.php';
   <?php if ($subv): ?>
   <form method="post" action="/index.php"
         onsubmit="return confirm('«<?= htmlspecialchars(addslashes($subv['bezeichnung'])) ?>» in den Papierkorb verschieben?');">
+    <?= csrf_feld() ?>
     <input type="hidden" name="aktion" value="in_papierkorb">
     <input type="hidden" name="id" value="<?= $subv['id'] ?>">
     <button type="submit" class="btn btn--secondary-danger btn--sm shrink-0">
@@ -323,6 +324,7 @@ require __DIR__ . '/partials/header.php';
         addHistorie()  { this.historie.push({jahr:new Date().getFullYear(),betrag:'',bemerkung:''}) },
         rmHistorie(i)  { this.historie.splice(i,1) }
       }">
+  <?= csrf_feld() ?>
 
   <input type="hidden" name="id" value="<?= $subv['id'] ?? '' ?>">
   <input type="hidden" name="berechnungstyp" :value="berechnungstyp === 'unbekannt' ? '' : berechnungstyp">

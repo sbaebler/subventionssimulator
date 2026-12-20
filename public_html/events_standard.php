@@ -61,6 +61,7 @@ require __DIR__ . '/partials/header.php';
   </p>
 <?php else: ?>
 <form method="post" action="/events_standard.php">
+  <?= csrf_feld() ?>
   <div class="grid gap-3 mb-6">
     <?php foreach ($subventionen as $s): ?>
     <?php

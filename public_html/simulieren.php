@@ -1,5 +1,9 @@
 <?php
 require_once __DIR__ . '/../includes/Subvention.php';
+require_once __DIR__ . '/../includes/auth.php';
+
+// Vor jeder Berechnung: Login und bei POST das CSRF-Token prüfen.
+auth_erforderlich();
 
 // Zweite Ansicht des Simulators: verbandsweite Jahresbeiträge
 if (($_GET['ansicht'] ?? '') === 'jahr') {
@@ -100,6 +104,7 @@ require __DIR__ . '/partials/header.php';
 
 <!-- ── Eingabeformular ─────────────────────────────────────────── -->
 <form method="post" action="/simulieren.php">
+  <?= csrf_feld() ?>
   <section class="card mb-6">
     <h2 class="font-semibold mb-4">Event-Parameter</h2>
     <div class="grid grid-cols-1 gap-4 mb-4">

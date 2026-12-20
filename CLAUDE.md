@@ -119,6 +119,7 @@ swisssailing_athleten        Zusatzangaben für den Swiss-Sailing-Rapport (Gesch
 
 benutzer                     Login, Rolle, Aktivstatus
 passwort_reset_tokens        Token-Flow für Passwort-Reset
+drosselung_ereignisse        Login-Fehlversuche und Reset-Anfragen (gehasht), für includes/drosselung.php
 
 cm_*                         Gehören dem Class Manager Tool. Hier nur lesend
                              verwenden, nie schreiben.
@@ -238,6 +239,9 @@ Formeln unterscheiden sich deutlich.
 - **Farben:** Nie Hex-Werte oder Farbklassen direkt setzen, immer `var(--color-*)` aus `theme.css`
 - **Fehlerbehandlung:** Exceptions fangen, sinnvolle Fehlermeldung anzeigen, nie rohe PHP-Fehler ans Frontend
 - **Kein `var_dump` / `print_r` / `die()` im committed Code**
+- **CSRF:** Jedes POST-Formular hinter dem Login enthält `<?= csrf_feld() ?>`. `auth_erforderlich()` prüft das Token bei jedem POST und antwortet sonst mit 403. Seiten, die POST verarbeiten, rufen `auth_erforderlich()` **vor** der Verarbeitung auf
+- **Weiterleitungen** auf ein Ziel aus der Anfrage nur über `auth_sicheres_ziel()`
+- Sicherheits-Helfer prüfen: `php tests/sicherheit.php`
 
 ### Begriffe im UI
 
@@ -254,7 +258,8 @@ behalten `Subvention`/`subventionen`.
 |`includes/db.php`                |`db(): PDO` – einziger Datenbankzugriffspunkt|
 |`includes/Subvention.php`        |CRUD, Soft-Delete, `vollstaendigkeit()`, `berechnen()`|
 |`includes/Event.php`             |Read-only auf `cm_events` + `subvention_events`|
-|`includes/auth.php`              |`auth_erforderlich()`, `auth_anmelden()`, `auth_abmelden()`, `auth_benutzer_id()`|
+|`includes/auth.php`              |`auth_erforderlich()` (inkl. CSRF-Prüfung), `auth_anmelden()`, `auth_abmelden()`, `auth_benutzer_id()`, `csrf_feld()`, `auth_sicheres_ziel()`; Session-Cookie HttpOnly/Secure/SameSite=Lax|
+|`includes/drosselung.php`        |Sperre nach zu vielen Login-Fehlversuchen bzw. Reset-Anfragen; ohne Tabelle fail open|
 |`includes/password_reset.php`    |`passwort_reset_anfordern()`, `_gueltig()`, `_einloesen()`|
 |`config/config.example.php`      |Vorlage – bei neuen Konstanten hier mitpflegen|
 |`sql/schema.sql`                 |Einzige Wahrheit für die DB-Struktur         |

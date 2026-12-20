@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/password_reset.php';
+require_once __DIR__ . '/../includes/drosselung.php';
 
 if (auth_eingeloggt()) {
     header('Location: /');
@@ -10,8 +11,15 @@ if (auth_eingeloggt()) {
 
 $gesendet = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $eingabe = trim($_POST['eingabe'] ?? '');
-    if ($eingabe !== '') {
+    $eingabe = trim((string)($_POST['eingabe'] ?? ''));
+    // Gedrosselt wird still: Die Antwort bleibt gleich, es geht nur keine
+    // Mail mehr raus. So lässt sich niemand mit Reset-Mails überschwemmen.
+    $schluesselEingabe = 'eingabe:' . $eingabe;
+    if ($eingabe !== '' && !drosselung_gesperrt('reset', [
+        $schluesselEingabe => DROSSELUNG_RESET_PRO_EINGABE,
+        drosselung_ip()    => DROSSELUNG_RESET_PRO_IP,
+    ])) {
+        drosselung_vermerken('reset', [$schluesselEingabe, drosselung_ip()]);
         passwort_reset_anfordern($eingabe);
     }
     $gesendet = true; // immer gleiche Antwort, unabhängig vom Treffer

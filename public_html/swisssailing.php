@@ -3,11 +3,7 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/SwissSailingRapport.php';
 require_once __DIR__ . '/../includes/SwissSailingDemo.php';
 
-auth_erforderlich();
-
-if (empty($_SESSION['csrf'])) {
-    $_SESSION['csrf'] = bin2hex(random_bytes(32));
-}
+auth_erforderlich(); // prüft bei POST auch das CSRF-Token
 
 $quelle = $_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : $_GET;
 $jahr = (int)($quelle['jahr'] ?? date('Y'));
@@ -32,9 +28,6 @@ try {
     $auswahl = array_values(array_filter($events, fn($e) => in_array((int)$e['id'], $gewaehlt, true)));
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        if (!hash_equals($_SESSION['csrf'], (string)($_POST['csrf'] ?? ''))) {
-            throw new RuntimeException('csrf');
-        }
         $eingaben = (array)($_POST['athlet'] ?? []);
         if ($demo) {
             // Eingaben gelten nur für diesen Aufruf.
@@ -80,9 +73,7 @@ try {
     }
 } catch (Throwable $e) {
     error_log('[Subventionssimulator] Swiss-Sailing-Rapport: ' . $e->getMessage());
-    $fehler = $e->getMessage() === 'csrf'
-        ? 'Die Sitzung ist abgelaufen. Bitte lade die Seite neu und versuche es nochmals.'
-        : 'Der Rapport konnte nicht verarbeitet werden.';
+    $fehler = 'Der Rapport konnte nicht verarbeitet werden.';
 }
 
 // Personen über alle gewählten Events, jede nur einmal.
@@ -192,7 +183,7 @@ require __DIR__ . '/partials/header.php';
 
 <?php if ($auswahl && !$fehler): ?>
 <form method="post" action="/swisssailing.php">
-  <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
+  <?= csrf_feld() ?>
   <input type="hidden" name="demo" value="<?= $h($demo) ?>">
   <input type="hidden" name="jahr" value="<?= $jahr ?>">
   <input type="hidden" name="max_alter" value="<?= $maxAlter ?>">

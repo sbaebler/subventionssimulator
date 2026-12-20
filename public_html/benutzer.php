@@ -22,6 +22,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (empty($anzeigename))  $fehler[] = 'Anzeigename ist pflicht.';
         if ($email !== null && !filter_var($email, FILTER_VALIDATE_EMAIL)) $fehler[] = 'Ungültige E-Mail-Adresse.';
         if (!$id && empty($passwort)) $fehler[] = 'Passwort ist pflicht für neue Benutzer.';
+        // Gleiche Regel wie beim Zurücksetzen (passwort-zuruecksetzen.php).
+        if ($passwort !== '' && strlen($passwort) < 8) $fehler[] = 'Das Passwort muss mindestens 8 Zeichen lang sein.';
 
         if (empty($fehler)) {
             try {
@@ -121,6 +123,7 @@ require __DIR__ . '/partials/header.php';
     <?= $benutzer_edit ? 'Benutzer bearbeiten' : 'Neuen Benutzer anlegen' ?>
   </h2>
   <form method="post" action="/benutzer.php" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <?= csrf_feld() ?>
     <input type="hidden" name="aktion" value="speichern">
     <input type="hidden" name="id" value="<?= $benutzer_edit['id'] ?? '' ?>">
 
@@ -152,7 +155,7 @@ require __DIR__ . '/partials/header.php';
       <label class="block text-sm font-medium mb-1">
         Passwort <?= $benutzer_edit ? '(leer lassen = unverändert)' : '*' ?>
       </label>
-      <input type="password" name="passwort" <?= $benutzer_edit ? '' : 'required' ?>
+      <input type="password" name="passwort" <?= $benutzer_edit ? '' : 'required' ?> minlength="8"
              class="input"
              autocomplete="new-password">
     </div>
@@ -202,6 +205,7 @@ require __DIR__ . '/partials/header.php';
             Bearbeiten
           </a>
           <form method="post" action="/benutzer.php" class="inline">
+            <?= csrf_feld() ?>
             <input type="hidden" name="aktion" value="toggle_aktiv">
             <input type="hidden" name="id"    value="<?= $b['id'] ?>">
             <input type="hidden" name="aktiv" value="<?= $b['aktiv'] ? 0 : 1 ?>">
@@ -212,6 +216,7 @@ require __DIR__ . '/partials/header.php';
           <?php if (!$b['aktiv']): ?>
           <form method="post" action="/benutzer.php" class="inline"
                 onsubmit="return confirm('«<?= htmlspecialchars(addslashes($b['anzeigename'])) ?>» unwiderruflich löschen? Dies kann nicht rückgängig gemacht werden.');">
+            <?= csrf_feld() ?>
             <input type="hidden" name="aktion" value="loeschen">
             <input type="hidden" name="id" value="<?= $b['id'] ?>">
             <button type="submit" class="btn btn--danger btn--sm text-xs">

@@ -41,6 +41,22 @@ CREATE TABLE passwort_reset_tokens (
 
 
 -- -------------------------------------------------------------
+-- 0c. Drosselung von Login-Fehlversuchen und Reset-Anfragen
+--     (includes/drosselung.php). IP-Adressen und Namen nur als
+--     SHA-256-Hash; Einträge älter als ein Tag räumt die App weg.
+-- -------------------------------------------------------------
+CREATE TABLE drosselung_ereignisse (
+  id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  art             VARCHAR(20) NOT NULL,       -- 'login' | 'reset'
+  schluessel_hash CHAR(64)    NOT NULL,       -- SHA-256 aus Art und IP/Name
+  erstellt_am     TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  KEY idx_de_suche (art, schluessel_hash, erstellt_am),
+  KEY idx_de_alter (erstellt_am)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- -------------------------------------------------------------
 -- 1. Stammdaten Subvention
 -- -------------------------------------------------------------
 CREATE TABLE subventionen (

@@ -120,6 +120,7 @@ require __DIR__ . '/partials/header.php';
         </a>
         <form method="post" action="/index.php" class="inline"
               onsubmit="return confirm('«<?= htmlspecialchars(addslashes($s['bezeichnung'])) ?>» in den Papierkorb verschieben?');">
+          <?= csrf_feld() ?>
           <input type="hidden" name="aktion" value="in_papierkorb">
           <input type="hidden" name="id" value="<?= $s['id'] ?>">
           <button type="submit" class="btn btn--secondary-danger btn--sm" title="In den Papierkorb verschieben">

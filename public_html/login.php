@@ -1,27 +1,35 @@
 <?php
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/drosselung.php';
 
 if (auth_eingeloggt()) {
     header('Location: /');
     exit;
 }
 
-$erfolg = isset($_GET['zurueckgesetzt']);
-$fehler = false;
+$erfolg   = isset($_GET['zurueckgesetzt']);
+$fehler   = false;
+$gesperrt = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $benutzer = trim($_POST['benutzer'] ?? '');
-    $passwort = $_POST['passwort'] ?? '';
-    if (auth_anmelden($benutzer, $passwort)) {
-        $weiter = $_GET['weiter'] ?? '/';
-        // Nur relative Weiterleitungen erlauben
-        if (!str_starts_with($weiter, '/') || str_starts_with($weiter, '//')) {
-            $weiter = '/';
-        }
-        header('Location: ' . $weiter);
+    $benutzer = trim((string)($_POST['benutzer'] ?? ''));
+    $passwort = (string)($_POST['passwort'] ?? '');
+    $schluesselBenutzer = 'benutzer:' . $benutzer;
+
+    if (drosselung_gesperrt('login', [
+        $schluesselBenutzer => DROSSELUNG_LOGIN_PRO_BENUTZER,
+        drosselung_ip()     => DROSSELUNG_LOGIN_PRO_IP,
+    ])) {
+        // Passwort gar nicht erst prüfen.
+        $gesperrt = true;
+    } elseif (auth_anmelden($benutzer, $passwort)) {
+        drosselung_zuruecksetzen('login', $schluesselBenutzer);
+        header('Location: ' . auth_sicheres_ziel($_GET['weiter'] ?? '/'));
         exit;
+    } else {
+        drosselung_vermerken('login', [$schluesselBenutzer, drosselung_ip()]);
+        $fehler = true;
     }
-    $fehler = true;
 }
 ?>
 <!DOCTYPE html>
@@ -46,6 +54,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <?php if ($erfolg): ?>
   <div class="alert alert--success mb-4">
     Passwort erfolgreich geändert. Du kannst dich jetzt anmelden.
+  </div>
+  <?php endif; ?>
+
+  <?php if ($gesperrt): ?>
+  <div class="alert alert--error mb-4">
+    Zu viele Fehlversuche. Bitte warte <?= DROSSELUNG_FENSTER_MINUTEN ?> Minuten
+    und versuche es dann nochmals.
   </div>
   <?php endif; ?>
 

@@ -47,6 +47,7 @@ require __DIR__ . '/header.php';
 <?php else: ?>
 
 <form method="post" action="/simulieren.php?ansicht=jahr">
+  <?= csrf_feld() ?>
   <section class="card mb-6">
     <div class="flex items-end gap-4 mb-2">
       <div>

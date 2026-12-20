@@ -71,6 +71,7 @@ require __DIR__ . '/partials/header.php';
   <?php endif; ?>
 
   <form method="post" action="/events_zuordnen.php?id=<?= $event['id'] ?>">
+    <?= csrf_feld() ?>
     <input type="hidden" name="event_id" value="<?= $event['id'] ?>">
 
     <h2 class="text-sm font-medium mb-1">Welche Subventionen kommen für dieses Event zum Tragen?</h2>
