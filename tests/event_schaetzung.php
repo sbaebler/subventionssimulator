@@ -25,6 +25,14 @@ function pruefe(string $name, $ist, $soll): void {
 
 pruefe('Tage ohne Reisetage', EventSchaetzung::foerderfaehigeTage('2026-07-10', '2026-07-14', true, true), 3);
 pruefe('Tage ein Tag',        EventSchaetzung::foerderfaehigeTage('2026-07-10', '2026-07-10', false, false), 1);
+// Über die Zeitumstellung (26.–29.3.2027 sind vier Tage), unabhängig von der php.ini.
+$zoneVorher = date_default_timezone_get();
+foreach (['Europe/Zurich', 'UTC'] as $zone) {
+    date_default_timezone_set($zone);
+    pruefe("Umstellung im März ($zone)",    EventSchaetzung::foerderfaehigeTage('2027-03-26', '2027-03-29', false, false), 4);
+    pruefe("Umstellung im Oktober ($zone)", EventSchaetzung::foerderfaehigeTage('2027-10-30', '2027-11-01', false, false), 3);
+}
+date_default_timezone_set($zoneVorher);
 pruefe('Lager ab 4 Tagen',    EventSchaetzung::eventartAusDauer(4), 'lager');
 pruefe('Training bei 3',      EventSchaetzung::eventartAusDauer(3), 'training');
 

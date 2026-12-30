@@ -43,7 +43,8 @@ class EventSchaetzung {
     public static function foerderfaehigeTage(string $von, string $bis, bool $anreise, bool $abreise): int {
         $v = strtotime($von);
         $b = strtotime($bis);
-        $tage = ($v === false || $b === false || $b < $v) ? 1 : (int)floor(($b - $v) / 86400) + 1;
+        // round(), nicht floor(): über die Zeitumstellung im März fehlt eine Stunde.
+        $tage = ($v === false || $b === false || $b < $v) ? 1 : (int)round(($b - $v) / 86400) + 1;
         return max(0, $tage - ($anreise ? 1 : 0) - ($abreise ? 1 : 0));
     }
 
