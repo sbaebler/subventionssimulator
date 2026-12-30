@@ -34,7 +34,9 @@ try {
             foreach ($auswahl as &$e) {
                 foreach (SwissSailingRapport::athleten($e) as $a) {
                     if (is_array($eingaben[$a['schluessel']] ?? null)) {
-                        $e['zusatz'][$a['schluessel']] = SwissSailingRapport::normalisieren($eingaben[$a['schluessel']]);
+                        $eingabe = $eingaben[$a['schluessel']];
+                        $e['zusatz'][$a['schluessel']] = SwissSailingRapport::ahvUebernehmen(
+                            SwissSailingRapport::normalisieren($eingabe), $a['erfasst'], !empty($eingabe['js_nr_loeschen']));
                     }
                 }
             }
@@ -204,7 +206,8 @@ require __DIR__ . '/partials/header.php';
     <p class="text-sm text-muted mb-4">
       Die Angaben kommen aus der Anmeldung (Class Manager Tool) und erscheinen hier grau. Fülle nur aus,
       was fehlt oder falsch ist; deine Eingabe hat Vorrang<?= $demo ? ' (in der Demo wird sie nicht gespeichert)' : ' und bleibt für spätere Rapporte gespeichert' ?>.
-      Wer eine SOTC hat, erscheint nicht im Formular.
+      Wer eine SOTC hat, erscheint nicht im Formular. AHV-Nummern sind hier nur maskiert sichtbar (ein leeres Feld
+      lässt sie unverändert); vollständig stehen sie im Excel.
     </p>
     <div class="table-scroll">
       <table class="table text-sm">
@@ -232,7 +235,15 @@ require __DIR__ . '/partials/header.php';
               </select>
             </td>
             <td><input type="text" name="<?= $n ?>[lizenz_nr]" value="<?= $h($p['erfasst']['lizenz_nr']) ?>" placeholder="<?= $h($p['vorgabe']['lizenz_nr']) ?>" maxlength="30" class="input input--sm w-28" aria-label="Lizenz-Nr. <?= $h($wer) ?>"></td>
-            <td><input type="text" name="<?= $n ?>[js_nr]" value="<?= $h($p['erfasst']['js_nr']) ?>" maxlength="30" placeholder="<?= $h($p['vorgabe']['js_nr'] ?: '756.…') ?>" class="input input--sm w-40" aria-label="J+S-Nr. (AHV) <?= $h($wer) ?>"></td>
+            <td>
+              <input type="text" name="<?= $n ?>[js_nr]" value="" maxlength="30" autocomplete="off" placeholder="<?= $h(SwissSailingRapport::ahvMaskiert($p['js_nr']) ?: '756.…') ?>" class="input input--sm w-40" aria-label="J+S-Nr. (AHV) <?= $h($wer) ?>">
+              <?php if (!empty($p['erfasst']['js_nr'])): ?>
+              <label class="flex items-center gap-1 text-xs mt-1">
+                <input type="checkbox" name="<?= $n ?>[js_nr_loeschen]" value="1" class="checkbox" aria-label="Korrektur der AHV-Nr. löschen <?= $h($wer) ?>">
+                Korrektur löschen
+              </label>
+              <?php endif; ?>
+            </td>
             <td><input type="text" name="<?= $n ?>[segelklasse]" value="<?= $h($p['erfasst']['segelklasse']) ?>" placeholder="<?= $h($p['vorgabe']['klasse']) ?>" maxlength="50" class="input input--sm w-28" aria-label="Segelklasse <?= $h($wer) ?>"></td>
             <td><input type="checkbox" name="<?= $n ?>[hat_sotc]" value="1" class="checkbox" <?= $p['hat_sotc'] ? 'checked' : '' ?> aria-label="SOTC <?= $h($wer) ?>"></td>
             <td class="text-xs">

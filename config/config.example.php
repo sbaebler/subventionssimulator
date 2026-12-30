@@ -8,6 +8,13 @@ define('DB_USER', 'dein_datenbankuser');
 define('DB_PASS', 'dein_passwort');
 define('DB_CHARSET', 'utf8mb4');
 
+// Schlüssel für Bankdaten und AHV-Nummern (includes/FeldKrypto.php): base64 von
+// 32 Zufallsbytes, z.B. aus  openssl rand -base64 32. Class Manager Tool und
+// Subventionssimulator brauchen DENSELBEN Schlüssel. Geht er verloren, sind die
+// Daten verloren – im Passwortmanager ablegen. Lokal einen eigenen Testschlüssel
+// verwenden, nie den produktiven. Deploy: GitHub-Secret FELD_SCHLUESSEL.
+define('FELD_SCHLUESSEL', '');
+
 define('APP_NAME', 'Subventionssimulator');
 define('APP_BASE_URL', 'https://subventionssimulator.zurich-sailing.ch');
 define('APP_ENV', 'production'); // 'development' | 'production'

@@ -136,7 +136,14 @@ kommen aus der Anmeldung (`cm_teilnehmer`, übernommen vom Import des Class
 Manager Tools); `swisssailing_athleten` hält Korrekturen (Vorrang) und SOTC
 (Schlüssel: Hash aus E-Mail und Name). Die J+S-Nummer ist die **AHV-Nummer**
 (Spalte `js_nr`, geprüft und formatiert durch `ahvNummer()`; Ungültiges bleibt
-wie eingegeben und wird markiert). `cm_*` wird nur gelesen. Die Daten betreffen Minderjährige und sind für jedes Login sichtbar
+wie eingegeben und wird markiert). `cm_teilnehmer.ahv_nr` und `js_nr` sind in der
+DB **verschlüsselt** (`includes/FeldKrypto.php`, identische Kopie im Class Manager
+Tool, Schlüssel `FELD_SCHLUESSEL` in beiden Apps derselbe; Kontext
+`tabelle.spalte:id`, bei `js_nr` der `schluessel`). Die Seite zeigt sie nur
+maskiert, leeres Feld = unverändert; voll stehen sie nur im Excel. Ein nicht
+lesbarer Wert bricht den Rapport ab. Bis zum Abschluss der Umstellung liest
+`KLARTEXT_LESBAR` alten Klartext mit. Test: `php tests/feldkrypto_rapport.php`
+(Dev-DB). `cm_*` wird nur gelesen. Die Daten betreffen Minderjährige und sind für jedes Login sichtbar
 (die App kennt keine Rollen). Ändert Swiss Sailing das Formular, Zellbezüge in
 `SwissSailingRapport::zellen()` prüfen. Test: `php tests/swisssailing_rapport.php`.
 

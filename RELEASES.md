@@ -1,5 +1,14 @@
 # Release-Notes – Subventionssimulator
 
+## Version 6 – AHV-Nummern besser geschützt
+
+*Januar 2027*
+
+- AHV-Nummern liegen verschlüsselt in der Datenbank.
+- Der Swiss-Sailing-Rapport zeigt sie auf der Seite nur verkürzt. Ein leeres
+  Feld lässt die Nummer unverändert, eine eigene Korrektur entfernst du per
+  Kästchen. Das Excel enthält sie weiterhin vollständig.
+
 ## Version 5 – Swiss-Sailing-Rapport und erwartete Subventionen pro Jahr
 
 *Veröffentlicht am 28.11.2026*

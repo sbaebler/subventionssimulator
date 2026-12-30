@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/FeldKrypto.php';
 
 // ---------------------------------------------------------------------
 // «Promotion camp activity»-Rapport an Swiss Sailing (Regionenbeitrag):
@@ -9,6 +10,10 @@ require_once __DIR__ . '/db.php';
 // cm_* wird nur gelesen. Geschlecht, Lizenz-Nr., AHV-Nr. (= J+S-Nr.) und
 // Segelklasse kommen aus der Anmeldung (cm_teilnehmer); Korrekturen und
 // SOTC liegen in swisssailing_athleten und haben Vorrang.
+//
+// AHV-Nummern (cm_teilnehmer.ahv_nr, swisssailing_athleten.js_nr) sind in der
+// DB verschlüsselt (FeldKrypto). Ist ein Wert nicht lesbar, bricht der Rapport
+// ab – lieber keiner als einer mit Lücken.
 // ---------------------------------------------------------------------
 
 class SwissSailingRapport {
@@ -55,6 +60,24 @@ class SwissSailingRapport {
         }
         if ((10 - $summe % 10) % 10 !== (int)$z[12]) return null;
         return substr($z, 0, 3) . '.' . substr($z, 3, 4) . '.' . substr($z, 7, 4) . '.' . substr($z, 11);
+    }
+
+    // Für die Bildschirmanzeige: nur die letzten zwei Ziffern. Vollständig steht
+    // die Nummer nur im Excel.
+    public static function ahvMaskiert(?string $wert): string {
+        if (trim((string)$wert) === '') return '';
+        $gueltig = self::ahvNummer((string)$wert);
+        return $gueltig === null ? '****' : '756.****.****.' . substr($gueltig, -2);
+    }
+
+    // Leeres AHV-Feld im Formular heisst «unverändert» (angezeigt wird nur die
+    // Maske); gelöscht wird ausdrücklich über js_nr_loeschen. Rein.
+    // $neu: normalisierte Eingabe, $alt: bisher erfasste Angaben oder null.
+    public static function ahvUebernehmen(array $neu, ?array $alt, bool $loeschen): array {
+        if ($neu['js_nr'] === null && !$loeschen) {
+            $neu['js_nr'] = $alt['js_nr'] ?? null;
+        }
+        return $neu;
     }
 
     // Was ins Formular kommt: Erfasstes ($zusatz) vor Anmeldung ($anmeldung),
@@ -123,14 +146,17 @@ class SwissSailingRapport {
             return self::aufbereiten($event, $event['zeilen'], $event['zusatz']);
         }
         $stmt = db()->prepare('
-            SELECT vorname, nachname, email_norm, jahrgang, segelclub,
+            SELECT id, vorname, nachname, email_norm, jahrgang, segelclub,
                    geschlecht, ahv_nr, swisssailing_nr, segelklasse
             FROM cm_teilnehmer
             WHERE event_id = ? AND anwesend = 1
             ORDER BY nachname, vorname
         ');
         $stmt->execute([$event['id']]);
-        $zeilen = $stmt->fetchAll();
+        $zeilen = array_map(static function (array $z): array {
+            $z['ahv_nr'] = FeldKrypto::entschluesseln($z['ahv_nr'], FeldKrypto::kontext('cm_teilnehmer', 'ahv_nr', $z['id']));
+            return $z;
+        }, $stmt->fetchAll());
         $schluessel = array_map(fn($z) => self::schluessel($z['email_norm'], $z['vorname'], $z['nachname']), $zeilen);
         return self::aufbereiten($event, $zeilen, self::zusatzangaben($schluessel));
     }
@@ -163,6 +189,7 @@ class SwissSailingRapport {
         foreach ($stmt->fetchAll() as $z) {
             $s = $z['schluessel'];
             unset($z['schluessel']);
+            $z['js_nr'] = FeldKrypto::entschluesseln($z['js_nr'], FeldKrypto::kontext('swisssailing_athleten', 'js_nr', $s));
             $ergebnis[$s] = $z;
         }
         return $ergebnis;
@@ -180,7 +207,7 @@ class SwissSailingRapport {
         ];
     }
 
-    // $eingaben: [schluessel => ['geschlecht','lizenz_nr','js_nr','segelklasse','hat_sotc']]
+    // $eingaben: [schluessel => ['geschlecht','lizenz_nr','js_nr','js_nr_loeschen','segelklasse','hat_sotc']]
     public static function speichern(array $eingaben, ?int $benutzerId): void {
         $setzen = db()->prepare('
             INSERT INTO swisssailing_athleten
@@ -192,12 +219,19 @@ class SwissSailingRapport {
         ');
         $loeschen = db()->prepare('DELETE FROM swisssailing_athleten WHERE schluessel = ?');
 
+        FeldKrypto::pruefen();
+        $gueltig = array_filter(array_map('strval', array_keys($eingaben)), fn($s) => preg_match('/^[0-9a-f]{64}$/', $s));
+
         db()->beginTransaction();
         try {
+            $bisher = self::zusatzangaben(array_values($gueltig));
             foreach ($eingaben as $schluessel => $e) {
                 if (!preg_match('/^[0-9a-f]{64}$/', (string)$schluessel) || !is_array($e)) continue;
-                $werte = array_values(self::normalisieren($e));
-                if (array_filter($werte)) {
+                $neu = self::ahvUebernehmen(self::normalisieren($e), $bisher[$schluessel] ?? null, !empty($e['js_nr_loeschen']));
+                if (array_filter($neu)) {
+                    $neu['js_nr'] = FeldKrypto::verschluesseln($neu['js_nr'],
+                        FeldKrypto::kontext('swisssailing_athleten', 'js_nr', $schluessel));
+                    $werte = array_values($neu);
                     $setzen->execute([$schluessel, ...$werte, $benutzerId]);
                 } else {
                     $loeschen->execute([$schluessel]);   // keine leeren Zeilen behalten
