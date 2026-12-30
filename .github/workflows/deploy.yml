@@ -46,8 +46,14 @@ jobs:
           DB_USER:      ${{ secrets.DB_USER }}
           DB_PASS:      ${{ secrets.DB_PASS }}
           APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          FELD_SCHLUESSEL: ${{ secrets.FELD_SCHLUESSEL }}
         run: |
           php -r "
+            \$k = base64_decode((string)getenv('FELD_SCHLUESSEL'), true);
+            if (\$k === false || strlen(\$k) !== 32) {
+              echo '::error::Secret FELD_SCHLUESSEL fehlt oder ist ungueltig (base64 von 32 Bytes). Deployment abgebrochen.' . PHP_EOL;
+              exit(1);
+            }
             \$d = function(string \$k, string \$env): string {
               return 'define(' . var_export(\$k, true) . ', ' . var_export(getenv(\$env), true) . ');';
             };
@@ -56,6 +62,7 @@ jobs:
             \$out .= \$d('DB_NAME',    'DB_NAME')    . \"\\n\";
             \$out .= \$d('DB_USER',    'DB_USER')    . \"\\n\";
             \$out .= \$d('DB_PASS',    'DB_PASS')    . \"\\n\";
+            \$out .= \$d('FELD_SCHLUESSEL', 'FELD_SCHLUESSEL') . \"\\n\";
             \$out .= \"define('DB_CHARSET', 'utf8mb4');\\n\\n\";
             \$out .= \"define('APP_NAME', 'Subventionssimulator');\\n\";
             \$out .= \$d('APP_BASE_URL', 'APP_BASE_URL') . \"\\n\";
